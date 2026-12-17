@@ -69,6 +69,8 @@ This is a Node.js library that enables running benchmarks across multiple git co
 - Run tests `npm test` frequently
 - Small, frequent commits are strongly recommended. Follow Git commit rules and commit by type
 - If type errors are difficult to resolve, stop work and consult before using `any` type
+- After changing any `uses:` line in `.github/workflows/`, run `gh actions-lock`
+  and commit the updated `.github/workflows/actions.lock` in the same change
 
 ## Important Notes
 
