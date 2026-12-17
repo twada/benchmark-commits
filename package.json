@@ -57,7 +57,7 @@
   },
   "dependencies": {
     "benchmark": "^2.1.4",
-    "extract-git-treeish": "^4.0.2"
+    "extract-git-treeish": "^4.0.5"
   },
   "devDependencies": {
     "@power-assert/node": "^0.7.2",
