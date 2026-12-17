@@ -186,7 +186,7 @@ describe('Promise-based asynchronous benchmarks', () => {
     });
 
     it('should handle both benchmark function types correctly', () => {
-      return setup.run(specs, ({ suite: _suite, spec, dir, syncBench, asyncBench }) => {
+      return setup.run(specs, ({ suite: _suite, spec, syncBench, asyncBench }) => {
         if (spec.git === 'bench-test-1') {
           // Synchronous function
           return syncBench(() => {

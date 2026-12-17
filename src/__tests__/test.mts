@@ -15,11 +15,11 @@ class SpyLogger {
     this.errorCalls = [];
   }
 
-  log (message?: any, ...optionalParams: any[]): void {
+  log (message?: any, ..._optionalParams: any[]): void {
     this.logCalls.push(message);
   }
 
-  error (message?: any, ...optionalParams: any[]): void {
+  error (message?: any, ..._optionalParams: any[]): void {
     this.errorCalls.push(message);
   }
 }

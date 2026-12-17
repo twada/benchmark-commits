@@ -224,7 +224,7 @@ describe('runBenchmark(commitsOrSpecs, register): run benchmark for given `commi
       setup.on('skip', (spec, reason) => {
         skipCalls.push({ spec, reason });
       });
-      return setup.run(specs, ({ suite: _suite, spec, dir, syncBench, asyncBench }) => {
+      return setup.run(specs, ({ suite: _suite, spec, dir, syncBench }) => {
         const prod = require(`${dir}/test/fixtures/prod`);
         if (spec.git === 'bench-test-2') {
           // Return an invalid object (not a valid BenchmarkRegistration)
