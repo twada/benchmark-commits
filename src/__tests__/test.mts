@@ -10,16 +10,16 @@ class SpyLogger {
   logCalls: string[];
   errorCalls: Error[];
 
-  constructor () {
+  constructor() {
     this.logCalls = [];
     this.errorCalls = [];
   }
 
-  log (message?: any, ...optionalParams: any[]): void {
+  log(message?: any, ..._optionalParams: any[]): void {
     this.logCalls.push(message);
   }
 
-  error (message?: any, ...optionalParams: any[]): void {
+  error(message?: any, ..._optionalParams: any[]): void {
     this.errorCalls.push(message);
   }
 }
@@ -38,10 +38,7 @@ describe('runBenchmark(commitsOrSpecs, register): run benchmark for given `commi
       {
         name: 'Regex#test',
         git: 'bench-test-1',
-        prepare: [
-          'ls',
-          'ls -l'
-        ]
+        prepare: ['ls', 'ls -l']
       },
       {
         name: 'String#indexOf',
@@ -60,32 +57,39 @@ describe('runBenchmark(commitsOrSpecs, register): run benchmark for given `commi
     const config = {
       logger: spyLogger
     };
-    return runBenchmark(specs, ({ suite: _suite, spec: _spec, dir, syncBench }) => {
-      const prod = require(`${dir}/test/fixtures/prod`);
-      return syncBench(() => {
-        prod('Hello World!');
-      });
-    }, config).then((suite) => {
+    return runBenchmark(
+      specs,
+      ({ suite: _suite, spec: _spec, dir, syncBench }) => {
+        const prod = require(`${dir}/test/fixtures/prod`);
+        return syncBench(() => {
+          prod('Hello World!');
+        });
+      },
+      config
+    ).then((suite) => {
       assert(suite.length === 3);
       assert(suite.aborted === false);
       const logs = spyLogger.logCalls;
       assert(logs.shift() === 'start preparation of 4 benchmarks');
-      assert.deepEqual(sorted(take(logs, 9)), sorted([
-        'start preparation of Regex#test(bench-test-1)',
-        'start preparation of String#indexOf(bench-test-2)',
-        'start preparation of String#match(bench-test-3)',
-        'finish preparation of Regex#test(bench-test-1)',
-        'register benchmark of Regex#test(bench-test-1)',
-        'finish preparation of String#indexOf(bench-test-2)',
-        'register benchmark of String#indexOf(bench-test-2)',
-        'finish preparation of String#match(bench-test-3)',
-        'register benchmark of String#match(bench-test-3)'
-      ]));
-      assert(logs.shift() === 'skip benchmark of to-be-skipped(nonexistent1), reason: [Error: Specified <tree-ish> does not exist [nonexistent1]]');
-      assert.deepEqual(take(logs, 2), [
-        'finish preparation of 3 benchmarks',
-        'start suite of 3 benchmarks'
-      ]);
+      assert.deepEqual(
+        sorted(take(logs, 9)),
+        sorted([
+          'start preparation of Regex#test(bench-test-1)',
+          'start preparation of String#indexOf(bench-test-2)',
+          'start preparation of String#match(bench-test-3)',
+          'finish preparation of Regex#test(bench-test-1)',
+          'register benchmark of Regex#test(bench-test-1)',
+          'finish preparation of String#indexOf(bench-test-2)',
+          'register benchmark of String#indexOf(bench-test-2)',
+          'finish preparation of String#match(bench-test-3)',
+          'register benchmark of String#match(bench-test-3)'
+        ])
+      );
+      assert(
+        logs.shift() ===
+          'skip benchmark of to-be-skipped(nonexistent1), reason: [Error: Specified <tree-ish> does not exist [nonexistent1]]'
+      );
+      assert.deepEqual(take(logs, 2), ['finish preparation of 3 benchmarks', 'start suite of 3 benchmarks']);
       const finishLogs = take(logs, 3);
       assert(finishLogs.some((log) => log.startsWith('finish benchmark of Regex#test(bench-test-1)')));
       assert(finishLogs.some((log) => log.startsWith('finish benchmark of String#indexOf(bench-test-2)')));
@@ -95,30 +99,34 @@ describe('runBenchmark(commitsOrSpecs, register): run benchmark for given `commi
   });
 
   it('if all benchmark executions have failed, reject with Error', () => {
-    const specs = [
-      'bench-test-1',
-      'bench-test-2'
-    ];
+    const specs = ['bench-test-1', 'bench-test-2'];
     const spyLogger = new SpyLogger();
     const config = {
       logger: spyLogger
     };
-    return runBenchmark(specs, ({ suite: _suite, spec, dir, syncBench }) => {
-      require(`${dir}/test/fixtures/prod`);
-      return syncBench(() => {
-        throw new Error(`execution error ${spec.git}`);
-      });
-    }, config).then(shouldNotBeFulfilled, (err) => {
+    return runBenchmark(
+      specs,
+      ({ suite: _suite, spec, dir, syncBench }) => {
+        require(`${dir}/test/fixtures/prod`);
+        return syncBench(() => {
+          throw new Error(`execution error ${spec.git}`);
+        });
+      },
+      config
+    ).then(shouldNotBeFulfilled, (err) => {
       const logs = spyLogger.logCalls;
       assert(logs.shift() === 'start preparation of 2 benchmarks');
-      assert.deepEqual(sorted(take(logs, 6)), sorted([
-        'start preparation of bench-test-2',
-        'start preparation of bench-test-1',
-        'finish preparation of bench-test-2',
-        'register benchmark of bench-test-2',
-        'finish preparation of bench-test-1',
-        'register benchmark of bench-test-1'
-      ]));
+      assert.deepEqual(
+        sorted(take(logs, 6)),
+        sorted([
+          'start preparation of bench-test-2',
+          'start preparation of bench-test-1',
+          'finish preparation of bench-test-2',
+          'register benchmark of bench-test-2',
+          'finish preparation of bench-test-1',
+          'register benchmark of bench-test-1'
+        ])
+      );
       assert.deepEqual(take(logs, 4), [
         'finish preparation of 2 benchmarks',
         'start suite of 2 benchmarks',

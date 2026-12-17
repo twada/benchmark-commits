@@ -9,8 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run test` - Run linting, type checking and unit tests (primary test command)
 - `npm run test:unit` - Run unit tests with experimental type stripping
 - `npm run test:dist` - Run tests on compiled distribution files
-- `npm run lint` - Lint source code with eslint
-- `npm run lint:fix` - Auto-fix linting issues
+- `npm run lint` - Lint source code with oxlint and check formatting with oxfmt
+- `npm run lint:fix` - Auto-fix linting issues and format with oxfmt
 - `npm run typecheck` - Type check without emitting files
 - `npm run compile` - Compile TypeScript to JavaScript
 - `npm run clean` - Remove dist directory
@@ -50,7 +50,7 @@ This is a Node.js library that enables running benchmarks across multiple git co
 
 ### Build System
 - Uses TypeScript compiler (`tsc`) for compilation
-- ESLint with neostandard for code style
+- oxlint (`.oxlintrc.json`, rules ported from neostandard) and oxfmt (`.oxfmtrc.json`) for TypeScript files under `src`, with the same configuration as extract-git-treeish
 - Rimraf for cleaning build artifacts
 - ES modules (`"type": "module"`) throughout
 

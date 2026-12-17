@@ -13,12 +13,5 @@ export type {
   BenchmarkRegistration,
   BenchmarkLogger
 } from './suite-setup.mts';
-export type {
-  BaselineSpec,
-  ComparisonOptions,
-  AnalysisResult,
-  AnalysisFailure
-} from './benchmark-diff.mts';
-export type {
-  BenchmarkOptions
-} from './run-benchmark.mts';
+export type { BaselineSpec, ComparisonOptions, AnalysisResult, AnalysisFailure } from './benchmark-diff.mts';
+export type { BenchmarkOptions } from './run-benchmark.mts';
