@@ -10,7 +10,7 @@
   "bugs": "https://github.com/twada/benchmark-commits/issues",
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/twada/benchmark-commits.git"
+    "url": "git+https://github.com/twada/benchmark-commits.git"
   },
   "license": "MIT",
   "author": {
@@ -44,7 +44,6 @@
   ],
   "scripts": {
     "example": "node --experimental-strip-types examples/run-async.mts",
-    "preversion": "npm run rebuild",
     "rebuild": "npm run lint && npm run clean && npm run compile && npm run test:dist",
     "clean": "rimraf dist",
     "compile": "tsc",

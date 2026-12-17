@@ -63,7 +63,7 @@ This is a Node.js library that enables running benchmarks across multiple git co
 
 - Git commit rules must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 - Versioning rules must follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
-- CHANGELOG description rules must follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+- CHANGELOG.md is maintained by release-please from Conventional Commits; do not edit it by hand
 - Development process must follow "t-wada's TDD workflow"
 - Always run `npm run lint` after changing code
 - Run tests `npm test` frequently
@@ -71,6 +71,18 @@ This is a Node.js library that enables running benchmarks across multiple git co
 - If type errors are difficult to resolve, stop work and consult before using `any` type
 - After changing any `uses:` line in `.github/workflows/`, run `gh actions-lock`
   and commit the updated `.github/workflows/actions.lock` in the same change
+
+## Release Process
+
+Releases are fully automated and tokenless: release-please derives the version
+from Conventional Commits and maintains a release PR; merging it triggers
+npm trusted publishing (OIDC) with staged publishing as the final 2FA-gated
+approval. See [docs/RELEASE.md](docs/RELEASE.md) for the runbook.
+
+- **Never run `npm publish` locally** — publishing only happens through
+  `.github/workflows/release.yml`
+- Commit types matter: `fix:`/`feat:`/breaking changes trigger releases;
+  use `chore:`/`ci:`/`docs:` for non-releasable changes
 
 ## Important Notes
 
