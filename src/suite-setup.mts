@@ -10,42 +10,44 @@ import type { SpawnOptionsWithoutStdio } from 'node:child_process';
  * Interface for logging benchmark progress and results
  */
 export type BenchmarkLogger = {
-  log (message?: any, ...optionalParams: any[]): void;
-  error (message?: any, ...optionalParams: any[]): void;
+  log(message?: any, ...optionalParams: any[]): void;
+  error(message?: any, ...optionalParams: any[]): void;
 };
 
 /**
  * Default console-based implementation of BenchmarkLogger
  */
 export class ConsoleLogger implements BenchmarkLogger {
-  log (message?: any, ...optionalParams: any[]): void {
+  log(message?: any, ...optionalParams: any[]): void {
     console.log(message, ...optionalParams);
   }
 
-  error (message?: any, ...optionalParams: any[]): void {
+  error(message?: any, ...optionalParams: any[]): void {
     console.error(message, ...optionalParams);
   }
 }
 
-type NormalizedBenchmarkSpec = { name: string, git: string, prepare: string[], workdir?: string | undefined };
-type BenchmarkSpec = { name: string, git: string, prepare?: string[] | undefined, workdir?: string | undefined };
+type NormalizedBenchmarkSpec = { name: string; git: string; prepare: string[]; workdir?: string | undefined };
+type BenchmarkSpec = { name: string; git: string; prepare?: string[] | undefined; workdir?: string | undefined };
 type BenchmarkTarget = BenchmarkSpec | string;
-type BenchmarkInstallation = { spec: NormalizedBenchmarkSpec, dir: string };
+type BenchmarkInstallation = { spec: NormalizedBenchmarkSpec; dir: string };
 type SyncBenchmarkFunction = () => void;
 type AsyncDeferredFunction = (deferred: Deferred) => void;
 type AsyncBenchmarkFunction = () => Promise<void>;
-type SyncBenchmarkRegistration = { async: false, fn: SyncBenchmarkFunction };
-type AsyncBenchmarkRegistration = { async: true, fn: AsyncBenchmarkFunction };
+type SyncBenchmarkRegistration = { async: false; fn: SyncBenchmarkFunction };
+type AsyncBenchmarkRegistration = { async: true; fn: AsyncBenchmarkFunction };
 type BenchmarkRegistration = SyncBenchmarkRegistration | AsyncBenchmarkRegistration;
 type BenchmarkArguments = {
-  suite: BenchmarkSuite,
-  spec: NormalizedBenchmarkSpec,
-  dir: string,
-  syncBench: (fn: SyncBenchmarkFunction) => SyncBenchmarkRegistration,
-  asyncBench: (fn: AsyncBenchmarkFunction) => AsyncBenchmarkRegistration,
-  blackhole: (value: any) => void
+  suite: BenchmarkSuite;
+  spec: NormalizedBenchmarkSpec;
+  dir: string;
+  syncBench: (fn: SyncBenchmarkFunction) => SyncBenchmarkRegistration;
+  asyncBench: (fn: AsyncBenchmarkFunction) => AsyncBenchmarkRegistration;
+  blackhole: (value: any) => void;
 };
-type BenchmarkRegisterFunction = (benchmarkArguments: BenchmarkArguments) => BenchmarkRegistration | Promise<BenchmarkRegistration>;
+type BenchmarkRegisterFunction = (
+  benchmarkArguments: BenchmarkArguments
+) => BenchmarkRegistration | Promise<BenchmarkRegistration>;
 
 /**
  * Class to setup and manage benchmark suites
@@ -66,19 +68,19 @@ class SuiteSetup extends EventEmitter {
    * @param workDir - The working directory for benchmark files
    * @param logger - Optional logger for benchmark results and errors (defaults to ConsoleLogger)
    */
-  constructor (suite: BenchmarkSuite, workDir: string, logger: BenchmarkLogger = new ConsoleLogger()) {
+  constructor(suite: BenchmarkSuite, workDir: string, logger: BenchmarkLogger = new ConsoleLogger()) {
     super();
     this.suite = suite;
     this.workDir = workDir;
     this.logger = logger;
   }
 
-  run (specs: NormalizedBenchmarkSpec[], register: BenchmarkRegisterFunction): Promise<BenchmarkSuite> {
+  run(specs: NormalizedBenchmarkSpec[], register: BenchmarkRegisterFunction): Promise<BenchmarkSuite> {
     return runSetup(this, specs, register);
   }
 }
 
-function spawnPromise (command: string, args: string[], options: SpawnOptionsWithoutStdio): Promise<number> {
+function spawnPromise(command: string, args: string[], options: SpawnOptionsWithoutStdio): Promise<number> {
   return new Promise((resolve, reject) => {
     spawn(command, args, options)
       .on('error', reject)
@@ -88,56 +90,73 @@ function spawnPromise (command: string, args: string[], options: SpawnOptionsWit
   });
 }
 
-function parseCommandLine (str: string): { command: string, args: string[] } {
+function parseCommandLine(str: string): { command: string; args: string[] } {
   const tokens = str.split(' ');
   assert(tokens[0] !== undefined, 'command should not be empty');
   return { command: tokens[0], args: tokens.slice(1) };
 }
 
-function runSetup (setup: SuiteSetup, specs: NormalizedBenchmarkSpec[], register: BenchmarkRegisterFunction): Promise<BenchmarkSuite> {
+function runSetup(
+  setup: SuiteSetup,
+  specs: NormalizedBenchmarkSpec[],
+  register: BenchmarkRegisterFunction
+): Promise<BenchmarkSuite> {
   const destDir = setup.workDir;
   const suite = setup.suite;
   setup.emit('start', specs);
 
-  const preparations = specs.map((spec) => {
-    return new Promise<BenchmarkInstallation>((resolve, reject) => {
-      extract({ treeIsh: spec.git, dest: join(destDir, spec.name) }).then(({ dir }) => {
-        const cwd = spec.workdir ? join(dir, spec.workdir) : dir;
-        setup.emit('preparation:start', spec, cwd);
-        const spawnOptions = {
-          cwd
+  const preparations = specs
+    .map((spec) => {
+      return new Promise<BenchmarkInstallation>((resolve, reject) => {
+        extract({ treeIsh: spec.git, dest: join(destDir, spec.name) })
+          .then(({ dir }) => {
+            const cwd = spec.workdir ? join(dir, spec.workdir) : dir;
+            setup.emit('preparation:start', spec, cwd);
+            const spawnOptions = {
+              cwd
+            };
+            spec.prepare
+              .reduce((promise: Promise<any>, nextCommand: string) => {
+                return promise.then(() => {
+                  const { command, args } = parseCommandLine(nextCommand);
+                  return spawnPromise(command, args, spawnOptions);
+                });
+              }, Promise.resolve())
+              .then(() => {
+                setup.emit('preparation:finish', spec, cwd);
+                resolve({ spec, dir: cwd });
+              })
+              .catch(reject);
+          })
+          .catch(reject);
+      });
+    })
+    .map((installation) => {
+      return installation.then(({ spec, dir }: BenchmarkInstallation) => {
+        setup.emit('register', spec, dir);
+        const syncBench = (fn: SyncBenchmarkFunction): SyncBenchmarkRegistration => {
+          return { async: false, fn };
         };
-        spec.prepare.reduce((promise: Promise<any>, nextCommand: string) => {
-          return promise.then(() => {
-            const { command, args } = parseCommandLine(nextCommand);
-            return spawnPromise(command, args, spawnOptions);
-          });
-        }, Promise.resolve()).then(() => {
-          setup.emit('preparation:finish', spec, cwd);
-          resolve({ spec, dir: cwd });
-        }).catch(reject);
-      }).catch(reject);
+        const asyncBench = (fn: AsyncBenchmarkFunction): AsyncBenchmarkRegistration => {
+          return { async: true, fn };
+        };
+        return register({ suite, spec, dir, syncBench, asyncBench, blackhole });
+      });
     });
-  }).map((installation) => {
-    return installation.then(({ spec, dir }: BenchmarkInstallation) => {
-      setup.emit('register', spec, dir);
-      const syncBench = (fn: SyncBenchmarkFunction): SyncBenchmarkRegistration => {
-        return { async: false, fn };
-      };
-      const asyncBench = (fn: AsyncBenchmarkFunction): AsyncBenchmarkRegistration => {
-        return { async: true, fn };
-      };
-      return register({ suite, spec, dir, syncBench, asyncBench, blackhole });
-    });
-  });
 
-  return Promise.allSettled(preparations).then(results => {
+  return Promise.allSettled(preparations).then((results) => {
     specs.forEach((spec, i) => {
       const result = results[i];
       assert(result !== undefined, 'result should not be undefined');
       if (result.status === 'fulfilled') {
         const registration = result.value;
-        if (typeof registration === 'object' && registration !== null && Object.hasOwn(registration, 'async') && Object.hasOwn(registration, 'fn') && typeof registration.fn === 'function') {
+        if (
+          typeof registration === 'object' &&
+          registration !== null &&
+          Object.hasOwn(registration, 'async') &&
+          Object.hasOwn(registration, 'fn') &&
+          typeof registration.fn === 'function'
+        ) {
           if (registration.async) {
             // Async benchmark
             const wrappedFn = wrapPromiseBenchmark(registration.fn, setup.logger);
@@ -147,7 +166,11 @@ function runSetup (setup: SuiteSetup, specs: NormalizedBenchmarkSpec[], register
             suite.add(benchmarkName(spec), registration.fn, { defer: false });
           }
         } else {
-          setup.emit('skip', spec, new TypeError('Benchmark registration function should return a valid registration object'));
+          setup.emit(
+            'skip',
+            spec,
+            new TypeError('Benchmark registration function should return a valid registration object')
+          );
         }
       } else if (result.status === 'rejected') {
         setup.emit('skip', spec, result.reason);
@@ -162,7 +185,7 @@ function runSetup (setup: SuiteSetup, specs: NormalizedBenchmarkSpec[], register
   });
 }
 
-function normalizeSpecs (commits: BenchmarkTarget[]): NormalizedBenchmarkSpec[] {
+function normalizeSpecs(commits: BenchmarkTarget[]): NormalizedBenchmarkSpec[] {
   return commits.map((commit) => {
     if (typeof commit === 'string') {
       return {
@@ -171,14 +194,17 @@ function normalizeSpecs (commits: BenchmarkTarget[]): NormalizedBenchmarkSpec[] 
         prepare: ['npm install']
       };
     } else {
-      return Object.assign({
-        prepare: ['npm install']
-      }, commit);
+      return Object.assign(
+        {
+          prepare: ['npm install']
+        },
+        commit
+      );
     }
   });
 }
 
-function benchmarkName (spec: BenchmarkSpec): string {
+function benchmarkName(spec: BenchmarkSpec): string {
   if (spec.name !== spec.git) {
     return `${spec.name}(${spec.git})`;
   } else {
@@ -193,16 +219,18 @@ function benchmarkName (spec: BenchmarkSpec): string {
  * @param logger - The logger to use for error reporting
  * @returns A function compatible with deferred benchmarks
  */
-function wrapPromiseBenchmark (fn: AsyncBenchmarkFunction, logger: BenchmarkLogger): AsyncDeferredFunction {
+function wrapPromiseBenchmark(fn: AsyncBenchmarkFunction, logger: BenchmarkLogger): AsyncDeferredFunction {
   return function (deferred: Deferred) {
-    fn().then(() => {
-      deferred.resolve();
-    }).catch(err => {
-      // Propagate error to the logger
-      logger.error(`Benchmark execution error: ${err.message}`, err);
-      deferred.benchmark.abort();
-      deferred.resolve();
-    });
+    fn()
+      .then(() => {
+        deferred.resolve();
+      })
+      .catch((err) => {
+        // Propagate error to the logger
+        logger.error(`Benchmark execution error: ${err.message}`, err);
+        deferred.benchmark.abort();
+        deferred.resolve();
+      });
   };
 }
 
@@ -231,7 +259,7 @@ const blackhole = (() => {
  * @param logger - Optional logger for benchmark results and errors
  * @returns A configured SuiteSetup instance
  */
-function setupSuite (suite: BenchmarkSuite, workDir: string, logger?: BenchmarkLogger): SuiteSetup {
+function setupSuite(suite: BenchmarkSuite, workDir: string, logger?: BenchmarkLogger): SuiteSetup {
   return new SuiteSetup(suite, workDir, logger);
 }
 
@@ -249,11 +277,4 @@ export type {
   BenchmarkRegistration
 };
 
-export {
-  setupSuite,
-  parseCommandLine,
-  normalizeSpecs,
-  benchmarkName,
-  wrapPromiseBenchmark,
-  blackhole
-};
+export { setupSuite, parseCommandLine, normalizeSpecs, benchmarkName, wrapPromiseBenchmark, blackhole };

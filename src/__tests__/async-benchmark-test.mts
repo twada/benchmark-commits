@@ -9,26 +9,27 @@ import type { Suite as BenchmarkSuite, Options as BenchmarkOptions, Deferred } f
 import type { NormalizedBenchmarkSpec, BenchmarkLogger } from '../suite-setup.mts';
 
 const zf = (n: number, len = 2) => String(n).padStart(len, '0');
-const timestampString = (d = new Date()) => `${d.getFullYear()}${zf(d.getMonth() + 1)}${zf(d.getDate())}${zf(d.getHours())}${zf(d.getMinutes())}${zf(d.getSeconds())}${zf(d.getMilliseconds(), 3)}`;
+const timestampString = (d = new Date()) =>
+  `${d.getFullYear()}${zf(d.getMonth() + 1)}${zf(d.getDate())}${zf(d.getHours())}${zf(d.getMinutes())}${zf(d.getSeconds())}${zf(d.getMilliseconds(), 3)}`;
 
 type BenchmarkAddCall = {
-  name: string,
-  fn: Function | string,
-  options: BenchmarkOptions | undefined
+  name: string;
+  fn: Function | string;
+  options: BenchmarkOptions | undefined;
 };
 
 class FakeBenchmarkSuite extends EventEmitter {
   readonly calls: BenchmarkAddCall[];
-  constructor (calls: BenchmarkAddCall[]) {
+  constructor(calls: BenchmarkAddCall[]) {
     super();
     this.calls = calls;
   }
 
-  add (name: string, fn: Function | string, options?: BenchmarkOptions) {
+  add(name: string, fn: Function | string, options?: BenchmarkOptions) {
     this.calls.push({ name, fn, options });
   }
 
-  get length () {
+  get length() {
     return this.calls.length;
   }
 }
@@ -53,11 +54,11 @@ class MockLogger implements BenchmarkLogger {
   public logMessages: any[] = [];
   public errorMessages: any[] = [];
 
-  log (message?: any, ...optionalParams: any[]): void {
+  log(message?: any, ...optionalParams: any[]): void {
     this.logMessages.push([message, ...optionalParams]);
   }
 
-  error (message?: any, ...optionalParams: any[]): void {
+  error(message?: any, ...optionalParams: any[]): void {
     this.errorMessages.push([message, ...optionalParams]);
   }
 }
@@ -79,9 +80,13 @@ describe('Promise-based asynchronous benchmarks', () => {
       resolveCalled = false;
       mockLogger = new MockLogger();
       mockDeferred = {
-        resolve: () => { resolveCalled = true; },
+        resolve: () => {
+          resolveCalled = true;
+        },
         benchmark: {
-          abort: () => { abortCalled = true; }
+          abort: () => {
+            abortCalled = true;
+          }
         }
       };
     });
@@ -186,38 +191,40 @@ describe('Promise-based asynchronous benchmarks', () => {
     });
 
     it('should handle both benchmark function types correctly', () => {
-      return setup.run(specs, ({ suite: _suite, spec, syncBench, asyncBench }) => {
-        if (spec.git === 'bench-test-1') {
-          // Synchronous function
-          return syncBench(() => {
-            // Sync operation
-          });
-        } else if (spec.git === 'bench-test-2') {
-          // Async function using Promise
-          return asyncBench(async () => {
-            await new Promise(resolve => setTimeout(resolve, 10));
-          });
-        } else {
-          // Another Promise-returning async function
-          return asyncBench(async () => {
-            await delay(10, null);
-          });
-        }
-      }).then((_suite) => {
-        assert.strictEqual(addCalls.length, 3);
+      return setup
+        .run(specs, ({ suite: _suite, spec, syncBench, asyncBench }) => {
+          if (spec.git === 'bench-test-1') {
+            // Synchronous function
+            return syncBench(() => {
+              // Sync operation
+            });
+          } else if (spec.git === 'bench-test-2') {
+            // Async function using Promise
+            return asyncBench(async () => {
+              await new Promise((resolve) => setTimeout(resolve, 10));
+            });
+          } else {
+            // Another Promise-returning async function
+            return asyncBench(async () => {
+              await delay(10, null);
+            });
+          }
+        })
+        .then((_suite) => {
+          assert.strictEqual(addCalls.length, 3);
 
-        // Sync benchmark should not be deferred
-        const syncCall = addCalls.find(call => call.name === 'Sync(bench-test-1)');
-        assert.strictEqual(syncCall?.options?.defer, false);
+          // Sync benchmark should not be deferred
+          const syncCall = addCalls.find((call) => call.name === 'Sync(bench-test-1)');
+          assert.strictEqual(syncCall?.options?.defer, false);
 
-        // Async benchmarks should be deferred
-        const asyncCall = addCalls.find(call => call.name === 'Deferred(bench-test-2)');
-        assert.strictEqual(asyncCall?.options?.defer, true);
+          // Async benchmarks should be deferred
+          const asyncCall = addCalls.find((call) => call.name === 'Deferred(bench-test-2)');
+          assert.strictEqual(asyncCall?.options?.defer, true);
 
-        // Promise benchmark should be deferred (wrapped)
-        const promiseCall = addCalls.find(call => call.name === 'Promise(bench-test-3)');
-        assert.strictEqual(promiseCall?.options?.defer, true);
-      });
+          // Promise benchmark should be deferred (wrapped)
+          const promiseCall = addCalls.find((call) => call.name === 'Promise(bench-test-3)');
+          assert.strictEqual(promiseCall?.options?.defer, true);
+        });
     });
   });
 });

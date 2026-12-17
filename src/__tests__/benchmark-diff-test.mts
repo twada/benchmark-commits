@@ -16,7 +16,12 @@ describe('analyzePerformanceResults', () => {
   */
 
   // Helper to create a suite with baseline and target benchmarks
-  function createMockSuite (baselineHz: number, targetHz: number, baselinePrefix = 'Baseline', targetPrefix = 'Target'): Benchmark.Suite {
+  function createMockSuite(
+    baselineHz: number,
+    targetHz: number,
+    baselinePrefix = 'Baseline',
+    targetPrefix = 'Target'
+  ): Benchmark.Suite {
     const suite = new Benchmark.Suite();
     suite.add(`${baselinePrefix} benchmark`, () => {});
     suite.add(`${targetPrefix} benchmark`, () => {});

@@ -7,19 +7,19 @@ import type { BenchmarkRegisterFunction, BenchmarkTarget, BenchmarkLogger } from
  * Specification for the baseline branch to compare against
  */
 export type BaselineSpec = {
-  git: string;          // Baseline git reference (commit, tag, branch)
-  prepare?: string[];   // Optional preparation commands
-  workdir?: string;     // Optional working directory
+  git: string; // Baseline git reference (commit, tag, branch)
+  prepare?: string[]; // Optional preparation commands
+  workdir?: string; // Optional working directory
 };
 
 /**
  * Options for performance comparison
  */
 export type ComparisonOptions = {
-  maxDegradation?: number;  // Maximum allowed performance degradation (%)
-  exitOnFail?: boolean;     // Exit process on failure
-  exitCode?: number;        // Exit code to use on failure
-  targetBranch?: string;    // Optional manual target branch (if auto-detection fails)
+  maxDegradation?: number; // Maximum allowed performance degradation (%)
+  exitOnFail?: boolean; // Exit process on failure
+  exitCode?: number; // Exit code to use on failure
+  targetBranch?: string; // Optional manual target branch (if auto-detection fails)
   logger?: BenchmarkLogger; // Optional custom logger
 };
 
@@ -27,22 +27,22 @@ export type ComparisonOptions = {
  * Result of performance analysis
  */
 export type AnalysisResult = {
-  type: 'AnalysisResult';  // Type of analysis result
-  pass: boolean;           // Whether the performance check passed
-  message: string;         // Human-readable result message
-  degradation: number;    // Performance degradation percentage (positive = degradation)
-  baselineHz: number;     // Operations per second for baseline
-  targetHz: number;       // Operations per second for target
-  baselineName: string;   // Name of baseline benchmark
-  targetName: string;     // Name of target benchmark
+  type: 'AnalysisResult'; // Type of analysis result
+  pass: boolean; // Whether the performance check passed
+  message: string; // Human-readable result message
+  degradation: number; // Performance degradation percentage (positive = degradation)
+  baselineHz: number; // Operations per second for baseline
+  targetHz: number; // Operations per second for target
+  baselineName: string; // Name of baseline benchmark
+  targetName: string; // Name of target benchmark
 };
 
 /**
  * Represents a failure in the performance analysis process
  */
 export type AnalysisFailure = {
-  type: 'AnalysisFailure';  // Type discriminator
-  message: string;          // Human-readable failure message
+  type: 'AnalysisFailure'; // Type discriminator
+  message: string; // Human-readable failure message
 };
 
 // ConsoleLogger is now imported from suite-setup.mts
@@ -55,7 +55,7 @@ export type AnalysisFailure = {
  * @param targetBranch - The git reference for the target
  * @param logger - The logger to use
  */
-export function logComparisonResult (
+export function logComparisonResult(
   result: AnalysisResult | AnalysisFailure,
   baselineGit: string,
   targetBranch: string,
@@ -96,11 +96,14 @@ export function logComparisonResult (
  * @param options - Configuration options for analysis
  * @returns Analysis result with performance information and pass/fail status
  */
-export function analyzePerformanceResults (suite: Benchmark.Suite, options: {
-  maxDegradation?: number;
-  baselinePrefix?: string;
-  targetPrefix?: string;
-} = {}): AnalysisResult | AnalysisFailure {
+export function analyzePerformanceResults(
+  suite: Benchmark.Suite,
+  options: {
+    maxDegradation?: number;
+    baselinePrefix?: string;
+    targetPrefix?: string;
+  } = {}
+): AnalysisResult | AnalysisFailure {
   // Default options
   const defaults = {
     maxDegradation: 5,
@@ -110,8 +113,12 @@ export function analyzePerformanceResults (suite: Benchmark.Suite, options: {
 
   const opts = { ...defaults, ...options };
   // Identify baseline and target benchmarks
-  const baselineBenchCandidates: Benchmark.Suite = suite.filter((bench: Benchmark) => bench.name?.includes(opts.baselinePrefix));
-  const targetBenchCandidates: Benchmark.Suite = suite.filter((bench: Benchmark) => bench.name?.includes(opts.targetPrefix));
+  const baselineBenchCandidates: Benchmark.Suite = suite.filter((bench: Benchmark) =>
+    bench.name?.includes(opts.baselinePrefix)
+  );
+  const targetBenchCandidates: Benchmark.Suite = suite.filter((bench: Benchmark) =>
+    bench.name?.includes(opts.targetPrefix)
+  );
   if (baselineBenchCandidates.length === 0 || targetBenchCandidates.length === 0) {
     return {
       type: 'AnalysisFailure',
@@ -159,7 +166,7 @@ export function analyzePerformanceResults (suite: Benchmark.Suite, options: {
  * @param options - Configuration options for the comparison
  * @returns Promise resolving to the benchmark suite and analysis result
  */
-export function benchmarkDiffWithBaseline (
+export function benchmarkDiffWithBaseline(
   baseline: BaselineSpec,
   register: BenchmarkRegisterFunction,
   options: ComparisonOptions = {}
@@ -168,10 +175,7 @@ export function benchmarkDiffWithBaseline (
   result: AnalysisResult | AnalysisFailure;
 }> {
   // Auto-detect target branch if not specified
-  const targetBranch = options.targetBranch ||
-                  process.env.GITHUB_HEAD_REF ||
-                  process.env.CI_COMMIT_REF_NAME ||
-                  'HEAD';
+  const targetBranch = options.targetBranch || process.env.GITHUB_HEAD_REF || process.env.CI_COMMIT_REF_NAME || 'HEAD';
 
   // Default options
   const comparisonOptions: Required<ComparisonOptions> = {
@@ -204,7 +208,7 @@ export function benchmarkDiffWithBaseline (
   const logger = comparisonOptions.logger;
 
   // Run benchmarks and analyze
-  return runBenchmark(specs, register, { logger }).then(suite => {
+  return runBenchmark(specs, register, { logger }).then((suite) => {
     // Call analysis function
     const result = analyzePerformanceResults(suite, {
       maxDegradation: comparisonOptions.maxDegradation
@@ -214,8 +218,7 @@ export function benchmarkDiffWithBaseline (
     logComparisonResult(result, baseline.git, targetBranch, logger);
 
     // Set exit code on failure
-    if ((result.type === 'AnalysisResult' && !result.pass) ||
-        (result.type === 'AnalysisFailure')) {
+    if ((result.type === 'AnalysisResult' && !result.pass) || result.type === 'AnalysisFailure') {
       if (comparisonOptions.exitOnFail) {
         process.exit(comparisonOptions.exitCode);
       }

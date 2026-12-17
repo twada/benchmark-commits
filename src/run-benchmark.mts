@@ -14,8 +14,8 @@ import type {
  * @internal
  */
 type BenchmarkAbortEvent = {
-  type: string,
-  timeStamp: string
+  type: string;
+  timeStamp: string;
 };
 
 /**
@@ -23,9 +23,9 @@ type BenchmarkAbortEvent = {
  * @internal
  */
 type BenchmarkCycleEvent = {
-  type: string,
-  target: Benchmark,
-  currentTarget: Benchmark[]
+  type: string;
+  target: Benchmark;
+  currentTarget: Benchmark[];
 };
 
 /**
@@ -33,19 +33,20 @@ type BenchmarkCycleEvent = {
  * @internal
  */
 type BenchmarkErrorEvent = {
-  type: string,
-  target: Benchmark
+  type: string;
+  target: Benchmark;
 };
 
 /**
  * Options for configuring benchmark execution
  */
 export type BenchmarkOptions = {
-  logger?: BenchmarkLogger  // Optional custom logger
+  logger?: BenchmarkLogger; // Optional custom logger
 };
 
 const zf = (n: number, len = 2) => String(n).padStart(len, '0');
-const timestampString = (d = new Date()) => `${d.getFullYear()}${zf(d.getMonth() + 1)}${zf(d.getDate())}${zf(d.getHours())}${zf(d.getMinutes())}${zf(d.getSeconds())}${zf(d.getMilliseconds(), 3)}`;
+const timestampString = (d = new Date()) =>
+  `${d.getFullYear()}${zf(d.getMonth() + 1)}${zf(d.getDate())}${zf(d.getHours())}${zf(d.getMinutes())}${zf(d.getSeconds())}${zf(d.getMilliseconds(), 3)}`;
 
 /**
  * Type assertion to ensure logger is defined
@@ -54,7 +55,7 @@ const timestampString = (d = new Date()) => `${d.getFullYear()}${zf(d.getMonth()
  * @param logger - The logger to check
  * @throws Error if logger is undefined
  */
-function assertLoggerExists (logger: BenchmarkLogger | undefined): asserts logger is BenchmarkLogger {
+function assertLoggerExists(logger: BenchmarkLogger | undefined): asserts logger is BenchmarkLogger {
   if (logger === undefined) {
     throw new Error('options.logger is undefined');
   }
@@ -68,10 +69,17 @@ function assertLoggerExists (logger: BenchmarkLogger | undefined): asserts logge
  * @param options - Configuration options
  * @returns Promise that resolves with the benchmark suite after all benchmarks have completed
  */
-export function runBenchmark (commitsOrSpecs: BenchmarkTarget[], register: BenchmarkRegisterFunction, options?: BenchmarkOptions): Promise<Benchmark.Suite> {
-  options = Object.assign({
-    logger: new ConsoleLogger()
-  }, options);
+export function runBenchmark(
+  commitsOrSpecs: BenchmarkTarget[],
+  register: BenchmarkRegisterFunction,
+  options?: BenchmarkOptions
+): Promise<Benchmark.Suite> {
+  options = Object.assign(
+    {
+      logger: new ConsoleLogger()
+    },
+    options
+  );
   const logger = options.logger;
   assertLoggerExists(logger);
   const destDir = join(process.cwd(), timestampString());
@@ -96,39 +104,42 @@ export function runBenchmark (commitsOrSpecs: BenchmarkTarget[], register: Bench
   });
   return new Promise<Benchmark.Suite>((resolve, reject) => {
     const specs = normalizeSpecs(commitsOrSpecs);
-    setup.run(specs, register).then((suite: Benchmark.Suite) => {
-      suite.on('abort', function (event: BenchmarkAbortEvent) {
-        logger.error(event);
-      });
-      suite.on('error', function (event: BenchmarkErrorEvent) {
-        logger.error(event.target.error);
-      });
-      suite.on('start', function () {
-        logger.log(`start suite of ${suite.length} benchmarks`);
-      });
-      suite.on('cycle', function (event: BenchmarkCycleEvent) {
-        const benchmark = event.target;
-        if (benchmark.aborted) {
-          logger.log(`abort benchmark of ${benchmark}`);
-        } else {
-          logger.log(`finish benchmark of ${benchmark}`);
-        }
-      });
-      suite.on('complete', function () {
-        try {
-          rmSync(destDir, { recursive: true, force: true });
-        } catch (err) {
-          logger.error(err);
-        }
-        const successful = suite.filter('successful');
-        if (successful.length === 0) {
-          reject(new Error('All benchmarks failed'));
-        } else {
-          logger.log(`finish suite: fastest is [${suite.filter('fastest').map('name')}]`);
-          resolve(suite);
-        }
-      });
-      suite.run({ async: true });
-    }).catch((err) => reject(err));
+    setup
+      .run(specs, register)
+      .then((suite: Benchmark.Suite) => {
+        suite.on('abort', function (event: BenchmarkAbortEvent) {
+          logger.error(event);
+        });
+        suite.on('error', function (event: BenchmarkErrorEvent) {
+          logger.error(event.target.error);
+        });
+        suite.on('start', function () {
+          logger.log(`start suite of ${suite.length} benchmarks`);
+        });
+        suite.on('cycle', function (event: BenchmarkCycleEvent) {
+          const benchmark = event.target;
+          if (benchmark.aborted) {
+            logger.log(`abort benchmark of ${benchmark}`);
+          } else {
+            logger.log(`finish benchmark of ${benchmark}`);
+          }
+        });
+        suite.on('complete', function () {
+          try {
+            rmSync(destDir, { recursive: true, force: true });
+          } catch (err) {
+            logger.error(err);
+          }
+          const successful = suite.filter('successful');
+          if (successful.length === 0) {
+            reject(new Error('All benchmarks failed'));
+          } else {
+            logger.log(`finish suite: fastest is [${suite.filter('fastest').map('name')}]`);
+            resolve(suite);
+          }
+        });
+        suite.run({ async: true });
+      })
+      .catch((err) => reject(err));
   });
 }
