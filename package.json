@@ -60,14 +60,14 @@
     "extract-git-treeish": "^4.0.2"
   },
   "devDependencies": {
-    "@power-assert/node": "^0.6.0",
+    "@power-assert/node": "^0.7.2",
     "@types/benchmark": "^2.1.2",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "node-descmd-reporter": "^1.0.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "rimraf": "^6.0.0",
-    "typescript": "^5.9.0"
+    "typescript": "^7.0.2"
   },
   "engines": {
     "node": ">=22.12.0"

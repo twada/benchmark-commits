@@ -418,6 +418,5 @@ Licensed under the [MIT](https://twada.mit-license.org) license.
 [npm-url]: https://npmjs.org/package/@twada/benchmark-commits
 [npm-image]: https://badge.fury.io/js/%40twada%2Fbenchmark-commits.svg
 
-
 [license-url]: https://twada.mit-license.org
 [license-image]: https://img.shields.io/badge/license-MIT-brightgreen.svg
