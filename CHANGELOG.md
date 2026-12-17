@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/twada/benchmark-commits/compare/v0.5.0...v0.5.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update runtime dependencies to non-vulnerable versions ([#24](https://github.com/twada/benchmark-commits/issues/24)) ([7b2d34e](https://github.com/twada/benchmark-commits/commit/7b2d34ec91f34d8786472f70eca952663660aaa3))
+
 ## [0.5.0](http://github.com/twada/benchmark-commits/releases/tag/v0.5.0) (2025-04-25)
 
 
