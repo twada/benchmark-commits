@@ -64,7 +64,7 @@
     "@types/benchmark": "^2.1.2",
     "@types/node": "^26.6.12",
     "node-descmd-reporter": "^1.0.0",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.97.0",
     "rimraf": "^6.0.0",
     "typescript": "^7.0.2"
